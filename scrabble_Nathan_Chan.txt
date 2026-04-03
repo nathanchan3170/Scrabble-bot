@@ -1,0 +1,389 @@
+from pydoc import plain
+from tkinter import CURRENT, TRUE
+import pygame
+import random
+import sys
+'''
+TileLocations = [
+["TW","  ","  ","DL","  ","  ","  ","TW","  ","  ","  ","DL","  ","  ","TW",],
+["  ","DW","  ","  ","  ","TL","  ","  ","  ","TL","  ","  ","  ","DW","  ",],
+["  ","  ","DW","  ","  ","  ","DL","  ","DL","  ","  ","  ","DW","  ","  ",],
+["DL","  ","  ","DW","  ","  ","  ","DL","  ","  ","  ","DW","  ","  ","DL",],
+["  ","  ","  ","  ","DW","  ","  ","  ","  ","  ","DW","  ","  ","  ","  ",],
+["  ","TL","  ","  ","  ","TL","  ","  ","  ","TL","  ","  ","  ","TL","  ",],
+["  ","  ","DL","  ","  ","  ","DL","  ","DL","  ","  ","  ","DL","  ","  ",],
+["TW","  ","  ","DL","  ","  ","  ","DW","  ","  ","  ","DL","  ","  ","TW",],
+["  ","  ","DL","  ","  ","  ","DL","  ","DL","  ","  ","  ","DL","  ","  ",],
+["  ","TL","  ","  ","  ","TL","  ","  ","  ","TL","  ","  ","  ","TL","  ",],
+["  ","  ","  ","  ","DW","  ","  ","  ","  ","  ","DW","  ","  ","  ","  ",],
+["DL","  ","  ","DW","  ","  ","  ","DL","  ","  ","  ","DW","  ","  ","DL",],
+["  ","  ","DW","  ","  ","  ","DL","  ","DL","  ","  ","  ","DW","  ","  ",],
+["  ","DW","  ","  ","  ","TL","  ","  ","  ","TL","  ","  ","  ","DW","  ",],
+["TW","  ","  ","DL","  ","  ","  ","TW","  ","  ","  ","DL","  ","  ","TW",]
+] #generate bonus tiles, put in a seperate file and read from it
+'''
+TileLocations = []
+Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ?"  # 0 is a stand in for the blank tile
+LetterMaxCounts = "9224C2329114268216464221212"  # the maximum number of each letter that can be generated, C standing in for 12 as there are more than 10 E's
+LetterValues = "1332142418513113A11114484A0"  # value of each letter in points, A for 10 points
+
+
+class Board():
+
+  def __init__(self):
+    pygame.init()
+    self.screen = pygame.display.set_mode((900, 900))
+    background = (100, 100, 100)  # grey background
+    self.screen.fill(background)
+    self.currBoard = [
+        ["" for y in range(15)] for x in range(15)
+    ]  # tiles on the board, when calling for a tile call it's y before X as 2d array
+    self.wordsPlayed = []  # list of words played
+    self.drawPile = [
+        "A", "A", "A", "A", "A", "A", "A", "A", "A", "B", "B", "C", "C", "D",
+        "D", "D", "D", "E", "E", "E", "E", "E", "E", "E", "E", "E", "E", "E",
+        "E", "F", "F", "G", "G", "G", "H", "H", "I", "I", "I", "I", "I", "I",
+        "I", "I", "I", "J", "K", "L", "L", "L", "L", "M", "M", "N", "N", "N",
+        "N", "N", "N", "O", "O", "O", "O", "O", "O", "O", "O", "P", "P", "Q",
+        "R", "R", "R", "R", "R", "R", "S", "S", "S", "S", "T", "T", "T", "T",
+        "T", "T", "U", "U", "U", "U", "V", "V", "W", "W", "X", "Y", "Y", "Z",
+        "?", "?"
+    ]  #? is the blank tile
+    f = open("TileLocations.txt")  #messy file extraction, with formatting.
+    for i in range(15):
+      line = (f.readline())
+      working = []
+      for j in range(15):
+        working.append(line[0] + line[1])
+        line = line[2:]
+      TileLocations.append(working)
+    f.close()
+
+  def display(self):
+    self.drawBoard()
+    self.drawKey()
+    self.drawButtons()
+
+    pygame.display.update()
+
+  def drawBoard(self):  # just draws the board, without any letters on it
+    pygame.draw.rect(self.screen, (180, 180, 150), pygame.Rect(0, 0, 450, 450))
+    for x in range(15):  # colors tiles
+      for y in range(15):
+        if TileLocations[y][x] == "TW":  # red
+          pygame.draw.rect(self.screen, (200, 0, 0),
+                           pygame.Rect(30 * x, 30 * y, 30, 30))
+        elif TileLocations[y][x] == "DW":  # yellow
+          pygame.draw.rect(self.screen, (220, 220, 0),
+                           pygame.Rect(30 * x, 30 * y, 30, 30))
+        elif TileLocations[y][x] == "TL":  # dark blue
+          pygame.draw.rect(self.screen, (50, 50, 250),
+                           pygame.Rect(30 * x, 30 * y, 30, 30))
+        elif TileLocations[y][x] == "DL":  #light blue DL tiles
+          pygame.draw.rect(self.screen, (150, 200, 200),
+                           pygame.Rect(30 * x, 30 * y, 30, 30))
+    for i in range(1,
+                   16):  # draws lines, 1-16 to draw far right and bottom lines
+      pygame.draw.line(self.screen, (0, 0, 0), ((30 * i), 0), (30 * i, 450))
+      pygame.draw.line(self.screen, (0, 0, 0), (0, 30 * i), (450, 30 * i))
+
+  def drawKey(self):
+    font = pygame.font.Font(None, 24)
+    self.screen.blit((font.render("KEY:", 1, (0, 0, 0))),
+                     (510, 70))  # prints key for bonus tiles
+    pygame.draw.rect(self.screen, (200, 0, 0), pygame.Rect(510, 100, 30, 30))
+    self.screen.blit((font.render("TW  = Triple word", 1, (0, 0, 0))),
+                     (513, 110))
+    pygame.draw.rect(self.screen, (220, 220, 0), pygame.Rect(510, 130, 30, 30))
+    self.screen.blit((font.render("DW  = Double word", 1, (0, 0, 0))),
+                     (512, 140))
+    pygame.draw.rect(self.screen, (50, 50, 250), pygame.Rect(510, 160, 30, 30))
+    self.screen.blit((font.render("TL  = Triple letter", 1, (0, 0, 0))),
+                     (514, 170))
+    pygame.draw.rect(self.screen, (150, 200, 200),
+                     pygame.Rect(510, 190, 30, 30))
+    self.screen.blit((font.render("DL  = Double letter", 1, (0, 0, 0))),
+                     (514, 200))
+    pygame.draw.rect(self.screen, (200, 200, 0), pygame.Rect(510, 220, 30, 30))
+    self.screen.blit((font.render("?   = wildcard", 1, (0, 0, 0))), (520, 230))
+
+  def drawButtons(self):
+    font = pygame.font.Font(None, 20)
+    pygame.draw.rect(self.screen, (100, 200, 100),
+                     pygame.Rect(510, 480, 60, 30))
+    self.screen.blit((font.render("ENTER", 1, (0, 0, 0))), (515, 490))
+    pygame.draw.rect(self.screen, (200, 100, 100),
+                     pygame.Rect(510, 510, 60, 30))
+    self.screen.blit((font.render("CANCEL", 1, (0, 0, 0))), (515, 520))
+
+  def getCursor(
+      self, pos
+  ):  # finds the board tile the cursor is on at the time of click, in (y,x) format
+    return ((pos[1] // 30), (pos[0] // 30)
+            )  # return cursor position from 30*30 grid
+
+  #def getDrawPileContents (self):
+  #    return self.drawPile
+
+  def updateTiles(self):
+    self.drawBoard(
+    )  # redraw board as letters start to bleed after a few clicks
+    font = pygame.font.Font(None, 24)
+    #print (self.currBoard)
+    for across in range(15):
+      for down in range(15):
+        self.screen.blit((font.render((self.currBoard[down][across]), 1,
+                                      (0, 0, 0))),
+                         (30 * across + 5, 30 * down + 5))
+
+    pygame.display.update(
+    )  # update tiles played, might have to optimize by removing display update later
+
+
+class Player():
+
+  def __init__(self, num):
+    self.score = 0
+    self.rack = []
+    self.rackInNum = [
+    ]  # stores the letters in the rack, in terms of their position in the alphabet array
+    self.PlayerNumber = num  # player number 1-4
+    self.lastSelect = ""
+    self.LettersPlayedThisTurn = []
+
+  def makeRack(self, playingBoard):  #modify for refilling partial racks
+    self.rack = []
+    for i in range(7):
+      new = random.randint(0, len(playingBoard.drawPile) - 1)
+      self.rack.append([playingBoard.drawPile[new], True])
+      # add a random letter to the rack array, second value is whether the tile is on the rack or not (If false it's on the board)
+      del playingBoard.drawPile[new - 1]  # check if works
+
+  def refillRack(self, playingBoard):  #check when multiplayer implemented
+    for i in range(7):
+      if self.rack[i][1] == False:
+        new = random.randint(0, len(playingBoard.drawPile) - 1)
+        self.rack[i] = [playingBoard.drawPile[new], True]
+        del playingBoard.drawPile[new - 1]
+
+  def drawRack(self, playingBoard, LetterValues):  #make this a []
+    for x in range(7):
+      font = pygame.font.Font(None, 40)
+      if x % 2 == 1:  # draw the alternating tile colors
+        pygame.draw.rect(playingBoard.screen, (200, 200, 0),
+                         pygame.Rect(60 * x + 30, 480, 60, 60))
+      else:
+        pygame.draw.rect(playingBoard.screen, (150, 150, 0),
+                         pygame.Rect(60 * x + 30, 480, 60, 60))
+      if self.rack[x][1] == True:
+        playingBoard.screen.blit((font.render(self.rack[x][0], 1, (0, 0, 0))),
+                                 (60 * x + 50, 500))
+        font = pygame.font.Font(None,
+                                20)  # smaller font for number point values
+        numberVal = LetterValues[ord(self.rack[x][0]) - 65]
+        if numberVal == "A":
+          playingBoard.screen.blit((font.render("10", 1, (0, 0, 0))),
+                                   (60 * x + 75, 520))
+        else:
+          playingBoard.screen.blit((font.render(numberVal, 1, (0, 0, 0))),
+                                   (60 * x + 75, 520))
+    return (self.rack)
+
+  def getRack(self):
+    return self.rack  # get rack
+
+  def getLetterFromRack(self, cursor):
+    letter = ""
+    letter = self.rack[(cursor[1] - 1) //
+                       2][0]  # returns the letter on the rack that was clicked
+    if letter != "0":
+      print(letter)
+      return letter
+    else:
+      print("click was not on the rack")
+
+  def inLine(self):
+    try:
+      ToCompareRow = self.LettersPlayedThisTurn[0][1]
+      ToCompareCol = self.LettersPlayedThisTurn[0][2]
+    except:
+      return (False, "X")
+    resultRow = True
+    resultCol = True
+    for i in range(len(self.LettersPlayedThisTurn)):
+      if self.LettersPlayedThisTurn[i][1] != ToCompareRow:
+        resultRow = False
+      if self.LettersPlayedThisTurn[i][2] != ToCompareCol:
+        resultCol = False
+    if resultRow == True:  # determines if word is vert or hor
+      side = "H"
+    elif resultCol == True:
+      side = "V"
+    else:
+      side = "X"
+    return (resultRow or resultCol, side)
+
+  def startEndLetter(self,
+                     side):  # parameter side is the orientation of the word
+    Row = 15
+    Col = 15
+    for i in range(len(self.LettersPlayedThisTurn)):
+      if self.LettersPlayedThisTurn[i][1] < Row:
+        Row = self.LettersPlayedThisTurn[i][1]
+      if self.LettersPlayedThisTurn[i][2] < Col:
+        Col = self.LettersPlayedThisTurn[i][2]
+    if side == "H":
+      checkside = 2
+    elif side == "V":
+      checkside = 1
+    else:
+      return False  # shouldn't be able to trigger this
+    counter = 0
+    for j in range(len(self.LettersPlayedThisTurn)):
+      if self.LettersPlayedThisTurn[j][checkside] > counter:
+        counter = self.LettersPlayedThisTurn[j][checkside]
+    return (Row, Col, side, counter)
+
+  def wordUnbroken(self, side, startEnd, playingBoard):
+    if side == "H":
+      checkingDir = [0, 1]
+      lengthToCheck = startEnd[3] - startEnd[1]
+    elif side == "V":
+      checkingDir = [1, 0]
+      lengthToCheck = startEnd[3] - startEnd[0]
+    else:  # shouldn't be called, error prevention
+      checkingDir = [0, 0]
+      lengthToCheck = 0
+    Result = True
+    for i in range(lengthToCheck):
+      if playingBoard.currBoard[int(startEnd[0]) +
+                                i * checkingDir[0]][int(startEnd[1]) +
+                                                    i * checkingDir[1]] == "":
+        Result = False
+    return (Result)
+
+  def extractWordsCreatedThisTurn(self, playingBoard, side, startEnd):
+    # add a check to find perpendicular words
+    #if letters played this turn were appended to an existing word, return that entire word.
+    if side == "H":
+      checkingDir = [0, 1]
+      lengthToCheck = startEnd[3] - startEnd[1]
+    elif side == "V":
+      checkingDir = [1, 0]
+      lengthToCheck = startEnd[3] - startEnd[0]
+    else:  # shouldn't be called, error prevention
+      checkingDir = [0, 0]
+      lengthToCheck = 0
+    Result = True
+    for i in range(
+        15 - startEnd[3]
+    ):  #checks from end of letter placed to end of row/col, cur Wrong
+      if playingBoard.currBoard[int(startEnd[0]) +
+                                i * checkingDir[0]][int(startEnd[1]) +
+                                                    i * checkingDir[1]] == "":
+        Result = False
+    pass
+
+  def inDictionary(self):
+
+    pass
+
+  def checkIfValidWord(self, playingBoard):
+    INLINE = self.inLine()
+    print(INLINE)
+    if INLINE[0] == True:
+      startEnd = self.startEndLetter(INLINE[1])
+      print(startEnd)
+      print(self.wordUnbroken(INLINE[1], startEnd, playingBoard))
+    else:
+      return False
+    #print(self.inDictionary())
+
+  def Move(self,
+           playingBoard):  # add -If 'player' is FALSE then pass this function-
+
+    Holding = ""  # the tile the player is holding
+    LastClick = [0, 0]  # y and x of the last place clicked
+
+    Myturn = True
+    while Myturn:
+      for event in pygame.event.get():
+        if event.type == pygame.MOUSEBUTTONUP:
+          print(LastClick)
+          pos = pygame.mouse.get_pos()  # find position in pixels
+          cursor = playingBoard.getCursor(
+              pos)  # turns pos from exact pixel to 30*30 grid, (y,x) format
+          if (cursor[1] >= 1) and (cursor[1] <= 14) and (cursor[0] in (
+              16, 17)):  # determine whether the click was on the rack
+            if (LastClick[1] >= 1) and (LastClick[1] <= 14) and (
+                LastClick[0] in (16, 17)) and Holding != "":
+              self.rack[(LastClick[1] - 1) // 2][
+                  1] = True  # if two consecutive clicks were made on the rack return the first one to the rack
+            if self.rack[(cursor[1] - 1) //
+                         2][1] == True:  #if tile on rack pick it up
+              Holding = self.getLetterFromRack(cursor)
+              self.rack[(cursor[1] - 1) //
+                        2][1] = False  # remove that tile from rack
+
+          elif (cursor[1] <= 14) and (cursor[0] <= 14) and (Holding != ""):
+            if playingBoard.currBoard[cursor[0]][cursor[1]] == "":
+              playingBoard.currBoard[cursor[0]][cursor[1]] = Holding
+              self.LettersPlayedThisTurn.append(
+                  [Holding, cursor[0], cursor[1]])
+              print(self.LettersPlayedThisTurn)
+              '''
+              if (LastClick[1] >= 1) and (LastClick[1] <= 14) and (LastClick[0] in (16, 17)): # tidy this IF-else statement, currently for a bug fix
+                self.rack[(LastClick[1] - 1) // 2][1] = False
+              else: 
+                self.rack[(LastClick[1] - 1) // 2][1] = True
+                '''
+              Holding = ""
+              self.drawRack(playingBoard, LetterValues)
+              playingBoard.updateTiles()
+
+          elif (cursor[1] in (17, 18)) and cursor[0] == 16:
+            #check if valid word
+            self.checkIfValidWord(playingBoard)
+            if True:
+              pass
+            wordList = []
+            pass
+
+          elif (cursor[1] in (17, 18)) and cursor[0] == 17:
+            # returns all letters back to the rack
+            for i in range(len(self.LettersPlayedThisTurn)):
+              playingBoard.currBoard[self.LettersPlayedThisTurn[i][1]][
+                  self.LettersPlayedThisTurn[i]
+                  [2]] = ""  # make sure to use y before x
+            for j in range(7):
+              self.rack[j][1] = True
+            self.LettersPlayedThisTurn = []
+            playingBoard.updateTiles()
+            self.drawRack(playingBoard, LetterValues)
+
+          else:
+            if (LastClick[1] >= 1) and (LastClick[1] <= 14) and (
+                LastClick[0] in (16, 17)) and Holding != "":
+              self.rack[(LastClick[1] - 1) // 2][1] = True
+            Holding = ""
+          print(len(self.LettersPlayedThisTurn), "Letters played this turn")
+          LastClick = cursor  # needs to happen at the end of the if statements for the click so it updates for next click
+
+
+def main():
+  pygame.init()  # setup
+  pygame.font.init()
+  playingBoard = Board(
+  )  # using playingBoard to differentiate between the object and class identifier
+  Player1 = Player(1)
+  Player1.makeRack(playingBoard)
+  Player1.drawRack(playingBoard, LetterValues)
+  playingBoard.display()
+  #holds the letter from the rack that was last selected
+
+  Game = True
+  while Game:
+    Player1.Move(playingBoard)
+
+
+main()
